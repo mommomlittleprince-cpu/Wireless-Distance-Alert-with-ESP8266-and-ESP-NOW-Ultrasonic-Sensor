@@ -1,0 +1,35 @@
+#include <ESP8266WiFi.h>
+#include <espnow.h>
+
+#define TRIG D5
+#define ECHO D6
+
+void onSent(uint8_t *mac_addr, uint8_t sendStatus) {}
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.mode(WIFI_STA);
+  esp_now_init();
+  esp_now_set_self_role(ESP_NOW_ROLE_CONTROLLER);
+  esp_now_register_send_cb(onSent);
+
+  uint8_t receiverAddress[] = {0x24, 0x6F, 0x28, 0x12, 0x34, 0x56}; // Change to receiver MAC
+  esp_now_add_peer(receiverAddress, ESP_NOW_ROLE_SLAVE, 1, NULL, 0);
+
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+}
+
+void loop() {
+  digitalWrite(TRIG, LOW); delayMicroseconds(2);
+  digitalWrite(TRIG, HIGH); delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+
+  long duration = pulseIn(ECHO, HIGH);
+  int distance = duration * 0.034 / 2;
+
+  esp_now_send(NULL, (uint8_t *)&distance, sizeof(distance));
+  Serial.println(distance);
+
+  delay(1000);
+}
